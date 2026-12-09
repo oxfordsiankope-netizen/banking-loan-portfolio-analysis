@@ -1,0 +1,18 @@
+product,dsti_band,seasoned_loans,lifetime_default_rate_pct,default_12m_pct
+Agriculture,1. <20%,428,13.32,7.94
+Agriculture,2. 20-34%,675,15.11,10.07
+Agriculture,3. 35-49%,532,24.25,16.92
+Agriculture,4. 50%+,1456,33.17,27.88
+Business,1. <20%,767,9.91,3.65
+Business,2. 20-34%,1102,13.70,6.72
+Business,3. 35-49%,931,18.80,8.70
+Business,4. 50%+,3269,31.91,19.09
+Education,1. <20%,1019,4.32,2.16
+Education,2. 20-34%,624,6.09,2.40
+Education,3. 35-49%,419,10.26,5.49
+Mortgage,3. 35-49%,1140,7.81,3.77
+Personal,1. <20%,2662,6.35,2.74
+Personal,2. 20-34%,2890,8.34,3.15
+Personal,3. 35-49%,3013,10.75,6.04
+Vehicle,2. 20-34%,440,9.32,2.73
+Vehicle,3. 35-49%,3756,14.30,5.09
