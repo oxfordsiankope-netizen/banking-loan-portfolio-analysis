@@ -1,0 +1,13 @@
+metric,value,unit
+Loans ever disbursed (2021 to Sep 2026),37192,loans
+Distinct borrowers,17139,customers
+Principal disbursed,4054.47,ZMW million
+Loans on book at snapshot,22818,loans
+Gross loan book (outstanding balance),2060.47,ZMW million
+PAR30 ratio,6.72,% of gross book
+NPL ratio (90+ DPD),5.19,% of gross book
+Non-performing loans,1430,loans
+Lifetime default rate (count),10.87,% of loans
+Cumulative write-offs (net of recoveries),120.72,ZMW million
+Realised recovery rate on written-off loans,36.09,% of EAD
+Balance-weighted interest rate on book,22.68,% p.a.
