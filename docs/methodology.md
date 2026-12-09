@@ -1,32 +1,50 @@
-# Analytical methodology and checks
+# Methodology
 
-## Unit of analysis
-- A **loan-level defaulted-record share** divides the number of loans marked `Defaulted` by the number of loans in a segment.
-- A **defaulted original-principal share** divides the sum of original `loan_amount` for Defaulted loans by all original loan amounts in the same segment.
-- A **customer-level default prevalence** divides the number of customers with at least one Defaulted loan by customers in the borrowing-frequency group.
-- Zero-loan customers are included with `LEFT JOIN`; their loan-level defaulted rate is undefined (`NULL`), not 0%.
+## 1. Data generation (why synthetic, and how)
+No real customer-level banking data may be published. A seeded generator (`src/generate_data.py`, seed `20261031`) creates a realistic loan book so that every step can be reproduced exactly. Each loan is simulated **month by month** from disbursement to the snapshot date:
 
-## Segments
-- Monthly income: <K10,000; K10,000–<K20,000; K20,000–<K40,000; ≥K40,000.
-- Original loan size: <K50,000; K50,000–<K100,000; K100,000–<K200,000; ≥K200,000.
-- Interest-rate bands: <15%; 15%–<22%; 22%–<29%; ≥29%.
-- Borrowing-frequency groups: 0; 1; 2; or 3+ loans per customer.
+- **Default hazard.** Each month the loan may miss an instalment and never cure. Once that miss is 90 days old, the loan is in **default**. The monthly hazard rises with a lower credit score, a higher debt-service-to-income ratio (DSTI = instalment ÷ monthly income), riskier products (Agriculture, Business), and the absence of collateral.
+- **Seasoning.** The hazard follows a curve that peaks at around 9–12 months on book, which is the typical shape for retail loans.
+- **Stress overlay.** In calendar 2024 the hazard is multiplied by 2.6 for Agriculture and 1.25 for all other products. This is a teaching device for vintage and time-trend analysis, not a calibration to real events.
+- **Prepayment.** Each month a loan has a 0.45% chance of being repaid early.
+- **Pricing.** Rate = 14% reference + product spread + 1.5 percentage points for every 50 score points below 650 + noise. This is risk-based pricing.
+- **Underwriting rule.** Principal is capped so that DSTI is at most 45% for salaried products and 80% for Business and Agriculture.
+- **Non-performing loans.** Interest stops accruing. Loans are **written off 360 days after default**, with a partial recovery that depends on collateral.
 
-## SQL pipeline
-1. Inspect tables and record counts (`01_` and `02_` scripts).
-2. Calculate overall loan statuses and branch metrics (`03_` to `05_`).
-3. Join loans to customers to add income groups (`12A_`, `12B_`).
-4. Apply loan-size and interest-rate/product segmentation (`13_`, `14A_`, `14B_`).
-5. Aggregate to customer before analysing borrowing frequency (`15A_`, `15B_`).
-6. Run duplicate, orphan, missingness, invalid-value, reconciliation and assertion checks (`16A_`–`16E_`).
-7. Produce final branch and headline analyses (`17_`).
+## 2. Snapshot statuses
+| Status | Meaning | On balance sheet? |
+|---|---|---|
+| Current | 0 days past due | yes |
+| Arrears | 1–89 DPD | yes |
+| Non-performing | 90+ DPD, not yet written off | yes |
+| Written off | removed after 360 days in default; balance 0 | no |
+| Closed | repaid at maturity or prepaid; balance 0 | no |
 
-## Checks observed on the original local run
-- 16A: no duplicate loan IDs.
-- 16B: no loans linked to nonexistent customers.
-- 16C: no invalid or missing records among the six tested fields/conditions.
-- 16D: four headline reconciliation totals matched, `totals_reconcile = true`.
-- 16E: all seven assertions returned `PASS`.
+## 3. Metric definitions
+| Metric | Formula | Notes |
+|---|---|---|
+| Gross loan book | Σ outstanding balance of Current + Arrears + Non-performing | denominator for all balance ratios |
+| PAR*n* | Σ balance with DPD ≥ *n* ÷ gross book | PAR30 is the early-warning measure |
+| NPL ratio | Σ balance with DPD ≥ 90 ÷ gross book | 90 DPD is the widely used Basel / IFRS 9 default backstop |
+| Lifetime default rate | loans ever 90+ DPD ÷ loans disbursed | count-based; includes written-off loans |
+| Seasoned default rate | the same, restricted to loans with 12+ months on book | prevents young loans diluting the rate |
+| Vintage curve | for cohort *v* and age *m*: share of the cohort's loans that defaulted within *m* months of disbursement | shown only where every loan in the cohort has reached age *m* (right-censoring) |
+| Quarterly default rate | new defaults in the quarter ÷ loans performing at the start of the quarter | the exposed population excludes closed and defaulted loans |
+| 12-month PD | of loans performing on 31 Oct 2025, the share that defaulted by 31 Oct 2026 | an observed cohort PD, by score band |
+| LGD | 1 − recoveries ÷ exposure at default, on written-off loans | realised (workout) LGD, by collateral |
+| ECL | Σ PD × LGD × EAD | Stage 1: 12-month PD; Stage 2: 50% (assumption); Stage 3: 100% |
+| HHI | Σ (share %)² | rule of thumb: under 1,500 unconcentrated, 1,500–2,500 moderate, over 2,500 concentrated |
 
-## Limitations
-The dataset is synthetic and its default status is partly assigned based on loan-to-income relationships by the generator. Descriptive defaulted-record shares do not establish causation or generalise to the Zambian banking system. No original-principal measure should be labelled outstanding exposure, loan loss, regulatory NPL, or probability of future default. The aggregate results are saved as the observed reference snapshot, but the original raw-level snapshot is not included.
+## 4. IFRS 9 staging (simplified)
+Stage 1 = 0–29 DPD, Stage 2 = 30–89 DPD (the 30-DPD rebuttable presumption of a significant increase in credit risk), Stage 3 = 90+ DPD (credit-impaired). A real bank would also use qualitative triggers, a watch-list and forward-looking information.
+
+## 5. Validation
+1. **Database constraints** reject impossible records, such as a non-performing loan with fewer than 90 DPD, or a closed loan with a balance.
+2. **`q01`** documents every raw-data problem and the action taken.
+3. **`q02`** runs nine reconciliation assertions: row counts across layers, totals by branch versus overall, balances only on live loans, and write-off arithmetic.
+4. **`tests/test_metrics.py`** recalculates the NPL ratio, PAR30, branch ratios, HHI, the PD table and the vintage curves independently in pandas, and requires them to match the SQL to 0.01.
+
+## 6. Interpretation rules
+- All results are **descriptive associations**. No segment difference is presented as causal.
+- Higher default rates in higher interest-rate bands reflect **risk-based pricing** (riskier borrowers are charged more), not evidence that rates cause default.
+- Because the data is synthetic, the findings show that the method recovers the relationships built into the generator.

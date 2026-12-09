@@ -1,0 +1,12 @@
+check_no,table_name,check_name,failing_rows,result,action
+1,stg_loans,Duplicate loan_id rows (extra copies),12,ISSUE FOUND,Removed: kept one row per loan_id
+2,stg_loans,Product label not in standard list (case/whitespace),60,ISSUE FOUND,Standardised with INITCAP(TRIM())
+3,stg_loans,Product label still invalid after standardising,0,PASS,None needed if 0
+4,stg_customers,Missing monthly_income,40,ISSUE FOUND,Kept; reported as Unknown income band; excluded only from DSTI analysis
+5,stg_loans,Loan linked to a customer that does not exist (orphan),0,PASS,Would be excluded and logged
+6,stg_loans,"Non-positive principal, rate or term",0,PASS,Would be excluded and logged
+7,stg_loans,Disbursed before customer relationship began,0,PASS,Would be investigated
+8,stg_loans,Disbursed after snapshot date (future-dated),0,PASS,Would be excluded
+9,stg_loans,Loan branch differs from customer home branch,0,PASS,Informational: analysis uses the booking branch on the loan
+10,stg_loan_performance,Loans without a performance record,0,PASS,Would be excluded and logged
+11,stg_loan_performance,Instalment inconsistent with annuity formula (>1 ZMW difference),0,PASS,Would be investigated

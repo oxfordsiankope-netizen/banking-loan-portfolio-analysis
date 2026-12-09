@@ -1,0 +1,11 @@
+-- =====================================================================
+-- 01  Load the raw CSV extract into staging tables (psql client).
+-- Run from the repository root:   psql -d <your_db> -f sql/01_load_raw_data.psql
+-- pgAdmin users: right-click each stg_* table > Import/Export Data,
+-- choose the matching file in data/raw/, Format = csv, Header = on.
+-- (Or simply run:  python src/run_pipeline.py  which does every step.)
+-- =====================================================================
+\copy loan_portfolio.stg_branches         FROM 'data/raw/branches.csv'         WITH (FORMAT csv, HEADER true)
+\copy loan_portfolio.stg_customers        FROM 'data/raw/customers.csv'        WITH (FORMAT csv, HEADER true)
+\copy loan_portfolio.stg_loans            FROM 'data/raw/loans.csv'            WITH (FORMAT csv, HEADER true)
+\copy loan_portfolio.stg_loan_performance FROM 'data/raw/loan_performance.csv' WITH (FORMAT csv, HEADER true)

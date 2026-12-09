@@ -1,0 +1,10 @@
+check_name,result,detail
+Clean loans = distinct raw loan IDs,PASS,37192 vs 37192
+Every loan has exactly one performance record,PASS,37192 vs 37192
+No loans lost in joins (view rows = loans),PASS,37192 vs 37192
+Principal by branch sums to total,PASS,4054471200.00
+All outstanding balance sits on live loans,PASS,2060473250.34
+No balance exceeds original principal,PASS,0
+No default dated before disbursement,PASS,0
+Written-off EAD = recovery + write-off,PASS,0
+No loans disbursed after snapshot,PASS,0

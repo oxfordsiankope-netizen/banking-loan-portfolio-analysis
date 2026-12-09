@@ -1,0 +1,31 @@
+name: reproduce-analysis
+on: [push, pull_request]
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: banking
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/banking
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install -r requirements.txt
+      - name: Regenerate raw data and confirm it is unchanged
+        run: |
+          python src/generate_data.py
+          git diff --exit-code data/raw
+      - name: Build database and run every query
+        run: python src/run_pipeline.py
+      - name: SQL vs pandas reconciliation tests
+        run: pytest -q
+      - name: Results unchanged
+        run: git diff --exit-code results

@@ -1,0 +1,18 @@
+dimension,band,seasoned_loans,defaulted,default_rate_pct,avg_rate_pct
+Credit score,1. <550,3792,1332,35.13,27.95
+Credit score,2. 550-599,5504,1062,19.30,26.14
+Credit score,3. 600-649,7027,847,12.05,24.68
+Credit score,4. 650-699,5334,398,7.46,23.24
+Credit score,5. 700+,3543,119,3.36,21.36
+DSTI (instalment / income),1. <20%,4895,347,7.09,25.40
+DSTI (instalment / income),2. 20-34%,5732,573,10.00,25.36
+DSTI (instalment / income),3. 35-49%,9791,1297,13.25,23.97
+DSTI (instalment / income),4. 50%+,4725,1526,32.30,24.77
+DSTI (instalment / income),9. Unknown income,57,15,26.32,25.06
+Employment type,Farmer,2804,713,25.43,24.96
+Employment type,Salaried,14308,1389,9.71,24.72
+Employment type,Self-employed,8088,1656,20.47,24.63
+Interest rate,1. <20%,1516,52,3.43,18.54
+Interest rate,2. 20-24.99%,11709,1334,11.39,23.00
+Interest rate,3. 25-29.99%,11176,2119,18.96,26.91
+Interest rate,4. 30%+,799,253,31.66,30.99

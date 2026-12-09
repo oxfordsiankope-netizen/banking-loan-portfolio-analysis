@@ -1,0 +1,8 @@
+# Pinned so the seeded generator and results reproduce exactly
+numpy==2.5.3
+pandas==3.0.5
+matplotlib==3.11.2
+psycopg2-binary==2.9.13
+pytest==9.1.1
+jupyter
+nbconvert

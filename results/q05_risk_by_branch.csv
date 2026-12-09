@@ -1,0 +1,9 @@
+branch_name,province,loans_on_book,gross_book_zmw_m,par30_pct,npl_ratio_pct,lifetime_default_rate_pct,write_offs_zmw_m,npl_rank
+Kabwe,Central,2201,173.64,8.64,6.49,12.43,11.45,1
+Kafue,Lusaka,1784,168.28,7.81,5.99,11.51,8.87,2
+Ndola,Copperbelt,3028,276.78,7.73,5.97,10.67,13.80,3
+Chingola,Copperbelt,2301,211.69,6.41,5.32,11.85,12.69,4
+Lusaka Central,Lusaka,4192,379.57,6.45,5.15,10.24,23.27,5
+Livingstone,Southern,2359,207.92,6.28,5.04,11.47,14.10,6
+Kitwe,Copperbelt,3316,304.30,6.42,4.82,10.66,17.03,7
+Cairo Road,Lusaka,3637,338.30,5.42,3.85,9.53,19.50,8
