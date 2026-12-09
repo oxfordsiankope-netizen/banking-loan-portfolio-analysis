@@ -104,3 +104,29 @@ def vintage_curve(df: pd.DataFrame, months: np.ndarray = np.arange(3, 61, 3)) ->
             horizon = g.disbursement_date + pd.DateOffset(months=int(m))
             out.append((year, m, len(g), (g.default_date <= horizon).mean() * 100))
     return pd.DataFrame(out, columns=["vintage_year", "months_on_book", "loans", "cumulative_default_rate_pct"])
+
+
+def realised_lgd(df: pd.DataFrame, by: str = "collateral_type") -> pd.Series:
+    """Workout LGD on written-off loans: 1 - recoveries / exposure at default."""
+    wo = df[df.loan_status == "Written off"]
+    g = wo.groupby(by)
+    return 1 - g.recovered_amount.sum() / g.exposure_at_default.sum()
+
+
+def ifrs9_stage(df: pd.DataFrame) -> pd.Series:
+    """Simplified DPD-backstop staging for on-book loans (NaN for loans off the book)."""
+    stage = np.select([df.days_past_due >= 90, df.days_past_due >= 30], [3, 2], 1).astype(float)
+    return pd.Series(np.where(df.is_on_book, stage, np.nan), index=df.index)
+
+
+def ecl(df: pd.DataFrame, stage2_pd: float = 0.50, stage1_mult: float = 1.0, lgd_add: float = 0.0) -> pd.DataFrame:
+    """Loan-level ECL = PD x LGD x EAD for on-book loans, with the same inputs as q13/q16."""
+    book = df[df.is_on_book].copy()
+    stage = ifrs9_stage(book)
+    pd1 = book.score_band.map(pd_12m(df))
+    book["stage"] = stage.astype(int)
+    book["pd"] = np.where(stage == 1, np.minimum(pd1 * stage1_mult, 1),
+                          np.where(stage == 2, stage2_pd, 1.0))
+    book["lgd"] = np.minimum(book.collateral_type.map(realised_lgd(df)) + lgd_add, 1)
+    book["ecl"] = book.outstanding_balance * book["pd"] * book["lgd"]
+    return book[["loan_id", "stage", "outstanding_balance", "pd", "lgd", "ecl"]]

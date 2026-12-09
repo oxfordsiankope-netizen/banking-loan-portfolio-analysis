@@ -4,5 +4,6 @@ pandas==3.0.5
 matplotlib==3.11.2
 psycopg2-binary==2.9.13
 pytest==9.1.1
-jupyter
-nbconvert
+jupyter            # only needed to open the notebook interactively
+nbconvert==7.17.2
+ipykernel==7.4.0

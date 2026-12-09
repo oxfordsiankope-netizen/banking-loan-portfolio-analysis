@@ -1,0 +1,7 @@
+scenario,ecl_zmw_m,coverage_pct
+Base case (as q13),140.22,6.81
+Stage 2 PD 25% instead of 50%,135.25,6.56
+Stage 2 PD 100% instead of 50%,150.18,7.29
+Stage 1 PD x 1.5 (stress year),171.30,8.31
+LGD +10 percentage points (all loans),163.64,7.94
+"Combined: Stage 1 PD x1.5, Stage 2 PD 100%, LGD +10pp",211.84,10.28

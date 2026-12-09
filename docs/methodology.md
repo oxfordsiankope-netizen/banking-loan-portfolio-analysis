@@ -32,7 +32,8 @@ No real customer-level banking data may be published. A seeded generator (`src/g
 | Quarterly default rate | new defaults in the quarter ÷ loans performing at the start of the quarter | the exposed population excludes closed and defaulted loans |
 | 12-month PD | of loans performing on 31 Oct 2025, the share that defaulted by 31 Oct 2026 | an observed cohort PD, by score band |
 | LGD | 1 − recoveries ÷ exposure at default, on written-off loans | realised (workout) LGD, by collateral |
-| ECL | Σ PD × LGD × EAD | Stage 1: 12-month PD; Stage 2: 50% (assumption); Stage 3: 100% |
+| ECL | Σ PD × LGD × EAD | Stage 1: 12-month PD; Stage 2: 50% (assumption); Stage 3: 100%. Sensitivity to these choices in `q16` |
+| 12-month default rate | loans that reached 90+ DPD within 12 months of disbursement ÷ seasoned loans | same time at risk for every loan; used in `q15` |
 | HHI | Σ (share %)² | rule of thumb: under 1,500 unconcentrated, 1,500–2,500 moderate, over 2,500 concentrated |
 
 ## 4. IFRS 9 staging (simplified)
@@ -42,7 +43,8 @@ Stage 1 = 0–29 DPD, Stage 2 = 30–89 DPD (the 30-DPD rebuttable presumption o
 1. **Database constraints** reject impossible records, such as a non-performing loan with fewer than 90 DPD, or a closed loan with a balance.
 2. **`q01`** documents every raw-data problem and the action taken.
 3. **`q02`** runs nine reconciliation assertions: row counts across layers, totals by branch versus overall, balances only on live loans, and write-off arithmetic.
-4. **`tests/test_metrics.py`** recalculates the NPL ratio, PAR30, branch ratios, HHI, the PD table and the vintage curves independently in pandas, and requires them to match the SQL to 0.01.
+4. **`tests/test_metrics.py`** recalculates the NPL ratio, PAR30, branch and product ratios, HHI, the PD table, the vintage curves, LGD, ECL by stage, the ECL sensitivity table and the within-product DSTI rates independently in pandas, and requires them to match the SQL to 0.01 (13 tests).
+5. **Checks on interpretation.** `q15` tests whether the DSTI finding survives holding product fixed (it does). `q16` shows how the ECL moves with its assumptions.
 
 ## 6. Interpretation rules
 - All results are **descriptive associations**. No segment difference is presented as causal.

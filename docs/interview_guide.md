@@ -39,7 +39,7 @@ Use this to practise explaining the project out loud. Interviewers rarely ask "w
 **DSTI (debt-service-to-income)**: the monthly instalment divided by monthly income. It is the core affordability test in retail credit.
 
 ## 3. Likely questions and strong answers
-**"How do you know your numbers are right?"** "Three layers of checks. Database constraints reject impossible records. Nine reconciliation queries check totals across tables and layers. And I recalculated the key metrics independently in pandas, with eight tests that must match the SQL to two decimal places."
+**"How do you know your numbers are right?"** "Three layers of checks. Database constraints reject impossible records. Nine reconciliation queries check totals across tables and layers. And I recalculated the key metrics independently in pandas, with thirteen tests that must match the SQL to two decimal places, including the ECL."
 
 **"What data-quality problems did you find?"** "There were twelve duplicate loan rows, which I removed because they would have double-counted exposure. Sixty product labels had inconsistent case or spacing, which I standardised. Forty customers had no income recorded. I kept them, because their loans are real exposures, but excluded them from the affordability analysis."
 
@@ -48,6 +48,10 @@ Use this to practise explaining the project out loud. Interviewers rarely ask "w
 **"Your 2023 vintage looks bad. Why?"** "Its peak-risk months, roughly 6 to 18 months on book, fell during the 2024 stress period. To separate underwriting quality from the economy, I'd compare vintages excluding agriculture, or model default with both vintage and calendar-time effects."
 
 **"What would you do next?"** "Get monthly DPD history so I can build roll-rate (transition) matrices. Build a logistic-regression scorecard and validate it with the Gini coefficient and KS statistic. And add forward-looking macroeconomic scenarios, such as inflation, the exchange rate and the policy rate, to the ECL."
+
+**"Isn't your DSTI result just a product effect?"** "Partly, and I checked. Only Business and Agriculture loans can go above 45% DSTI, so the across-the-book comparison mixes the two. Within Business alone, the default rate still rises from about 10% below 20% DSTI to about 32% at 50% and above. So affordability matters even holding product fixed. It is still an association: on real data I'd also look at loan size and sector."
+
+**"How confident are you in the K140 million provision?"** "Not very, as a point estimate, and I show why. The Stage 2 PD is an assumption, and the 12-month PD comes from one year. In my sensitivity table the total runs from about K135 million to K212 million. The biggest drivers are the Stage 1 PD and the LGD, not the Stage 2 assumption, because Stage 2 is only 1.5% of the book. A real IFRS 9 model would add forward-looking macro scenarios and discounting."
 
 **"Explain a window function you used."** "In the top-borrowers query I used `SUM(share) OVER (ORDER BY exposure_rank)` to build a running cumulative share. That showed the 20 largest borrowers hold only 2.3% of the book."
 

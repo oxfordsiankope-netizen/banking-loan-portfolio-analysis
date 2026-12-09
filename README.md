@@ -18,7 +18,7 @@ This project analyses the loan book of a fictional Zambian commercial bank at a 
 | Lifetime default rate | 10.87% of loans | loans that ever reached 90+ DPD ÷ all loans disbursed |
 | Net write-offs to date | K120.7 million | written-off exposure minus recoveries |
 | Realised recovery rate | 36.1% | recoveries ÷ exposure at default on written-off loans |
-| **Expected credit loss (simplified IFRS 9)** | **K140.2 million, 6.81% of book** | PD × LGD × EAD by stage |
+| **Expected credit loss (simplified IFRS 9)** | **K140.2 million, 6.81% of book** | PD × LGD × EAD by stage; K135–212 million under the alternative assumptions in `q16` |
 
 ![Arrears ageing](assets/01_dpd_ageing.png)
 
@@ -28,7 +28,7 @@ This project analyses the loan book of a fictional Zambian commercial bank at a 
    ![Product risk](assets/02_product_risk.png)
 2. **The credit score rank-orders risk well.** Among loans performing on 31 Oct 2025, the 12-month probability of default fell from **19.9%** for scores below 550 to **1.4%** for scores of 700 and above, and it falls in every band along the way.
    ![PD by score](assets/05_pd_by_score.png)
-3. **Affordability matters.** Seasoned loans whose instalment took 50% or more of monthly income defaulted at **32.3%**, compared with **7.1%** below 20%. That supports enforcing a debt-service-to-income (DSTI) cap on business and agricultural lending, as already applies to salaried products.
+3. **Affordability matters, even within the same product.** Across the book, seasoned loans whose instalment took 50% or more of monthly income defaulted at **32.3%**, against **7.1%** below 20%. That raw comparison is partly a product effect, because only Business and Agriculture loans can exceed a 45% DSTI. Holding product fixed (`q15`), the gradient remains: Business loans default at **9.9%** below 20% DSTI and **31.9%** at 50%+, and Agriculture at **13.3%** and **33.2%**. On real data, a pattern like this would support a DSTI ceiling for business and agricultural lending; here it confirms the method detects a relationship that was built into the generator.
 4. **The 2023 and 2024 vintages are the weakest.** At 18 months on book they had defaulted at about 14% and 12.5%, against about 10.5–11% for the 2021 and 2022 vintages, because their riskiest months coincided with the 2024 stress period. The 2025 vintage looks better so far, but it is too young to judge.
    ![Vintage curves](assets/03_vintage_curves.png)
 5. **Agricultural defaults spiked in 2024.** The quarterly default rate on agricultural loans peaked at about **11.6%**, against roughly 2% for the rest of the book. *(The generator includes a synthetic 2024 stress overlay, so this shows that the method detects shocks.)*
@@ -47,6 +47,7 @@ The full write-up, with recommendations, is in [`docs/analyst_report.md`](docs/a
 | Staging → clean data pipeline with documented cleaning decisions | [`sql/02_clean_and_load.sql`](sql/02_clean_and_load.sql), [`docs/data_quality_report.md`](docs/data_quality_report.md) |
 | CTEs, `FILTER`, `CASE`, `ROLLUP`, `generate_series`, window functions (`RANK`, `ROW_NUMBER`, `LAG`, running `SUM OVER`) | [`sql/analysis/`](sql/analysis/) |
 | Credit-risk metrics: PAR, NPL ratio, IFRS 9 staging, vintage curves, cohort PD, LGD, ECL, HHI | `q03`–`q14` |
+| Checks on the main findings: DSTI within product, ECL sensitivity to its assumptions | `q15`, `q16` |
 | Independent recalculation of every key metric in pandas, with automated tests | [`src/portfolio_metrics.py`](src/portfolio_metrics.py), [`tests/test_metrics.py`](tests/test_metrics.py) |
 | Analysis notebook with charts and interpretation | [`notebooks/loan_portfolio_analysis.ipynb`](notebooks/loan_portfolio_analysis.ipynb) |
 
@@ -63,11 +64,11 @@ The full write-up, with recommendations, is in [`docs/analyst_report.md`](docs/a
 │   ├── 00_create_schema.sql   # staging + clean tables, constraints, analysis view
 │   ├── 01_load_raw_data.psql  # \copy the CSVs into staging (psql)
 │   ├── 02_clean_and_load.sql  # cleaning rules -> analysis tables
-│   └── analysis/q01..q14_*.sql# one question per file, one result table each
+│   └── analysis/q01..q16_*.sql# one question per file, one result table each
 ├── results/                   # saved output of every analysis query (CSV)
 ├── notebooks/                 # executed Jupyter notebook
 ├── assets/                    # charts used in this README
-├── tests/test_metrics.py      # SQL vs pandas reconciliation tests
+├── tests/test_metrics.py      # SQL vs pandas reconciliation tests (13)
 └── docs/                      # methodology, data dictionary, data-quality report, analyst report, interview guide
 ```
 
@@ -80,8 +81,8 @@ pip install -r requirements.txt
 python src/generate_data.py                       # optional: regenerates data/raw byte-for-byte (seed 20261031)
 createdb banking                                  # or create the database in pgAdmin
 export DATABASE_URL="postgresql://postgres:<password>@localhost:5432/banking"
-python src/run_pipeline.py                        # schema -> load -> clean -> 14 queries -> results/*.csv
-pytest -q                                         # 8 tests: pandas recalculation must match SQL
+python src/run_pipeline.py                        # schema -> load -> clean -> 16 queries -> results/*.csv
+pytest -q                                         # 13 tests: pandas recalculation must match SQL
 jupyter notebook notebooks/loan_portfolio_analysis.ipynb
 ```
 
@@ -93,9 +94,15 @@ The generator is seeded, so you get exactly the figures shown above. On Windows 
 
 - **The data is synthetic.** Every relationship (score, affordability, product, collateral, seasoning, the 2024 stress) was designed into the generator. The analysis shows that the method recovers those relationships; it says nothing about real borrowers.
 - **The findings are descriptive.** Segment differences are associations, not causal effects. For example, higher interest rates go with higher defaults because riskier borrowers are *priced* higher.
-- **The ECL figure is illustrative, not IFRS 9 compliant.** It has no forward-looking macroeconomic scenarios and no discounting, and the Stage 2 PD of 50% is an assumption.
+- **The ECL figure is illustrative, not IFRS 9 compliant.** It has no forward-looking macroeconomic scenarios and no discounting, the Stage 2 PD of 50% is an assumption, and Stage 2 should strictly use a lifetime PD. `q16` shows the total ranges from K135m to K212m under simple alternative assumptions, so the figure should be read as an order of magnitude.
+- **The 12-month PD comes from one window (Nov 2025 to Oct 2026).** It is a point-in-time estimate from a year after the 2024 stress, not a through-the-cycle PD. Without DPD history, the "performing" cohort may include a few loans that were already 30–89 days overdue on 31 Oct 2025.
+- **Seasoned lifetime default rates mix loans of different ages** (12 to 68 months on book). `q15` adds a fixed 12-month-horizon rate, which gives every loan the same time at risk.
 - **The DPD thresholds are illustrative.** The 30/90-day thresholds and the 360-day write-off rule follow common prudential practice; check the current Bank of Zambia directives before quoting regulatory classifications.
 - **The snapshot is static.** There is no month-by-month DPD history, so roll rates (transition matrices) cannot be estimated.
+
+## Audit (December 2026)
+
+The project was re-run from scratch and every headline figure was recalculated independently. All results reproduced exactly and no calculation errors were found. Two checks were added to the analysis and the tests now cover LGD and ECL. See [`docs/AUDIT_2026-12.md`](docs/AUDIT_2026-12.md).
 
 ## Version history
 

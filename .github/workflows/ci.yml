@@ -27,5 +27,7 @@ jobs:
         run: python src/run_pipeline.py
       - name: SQL vs pandas reconciliation tests
         run: pytest -q
+      - name: Notebook runs end to end
+        run: jupyter nbconvert --to notebook --execute notebooks/loan_portfolio_analysis.ipynb --output /tmp/executed.ipynb
       - name: Results unchanged
         run: git diff --exit-code results
